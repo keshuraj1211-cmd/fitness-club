@@ -1,0 +1,212 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        (
+          request.auth.token.email == 'keshuraj.1211@gmail.com' ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidHex(val) {
+      return val is string && val.size() >= 4 && val.size() <= 9 && val.matches('^#[0-9A-Fa-f]{3,8}$');
+    }
+
+    function isValidSiteContent(data) {
+      return data.keys().hasAll([
+          'brand',
+          'colors',
+          'home',
+          'about',
+          'coursesPage',
+          'galleryPage',
+          'contactPage',
+          'trainers',
+          'courses',
+          'gallery',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'brand',
+          'colors',
+          'home',
+          'about',
+          'coursesPage',
+          'galleryPage',
+          'contactPage',
+          'trainers',
+          'courses',
+          'gallery',
+          'updatedAt'
+        ]) &&
+        data.brand is map &&
+        data.brand.keys().hasAll(['name', 'tagline', 'location', 'fullAddress', 'phone']) &&
+        data.brand.name is string && data.brand.name.size() >= 1 && data.brand.name.size() <= 120 &&
+        data.brand.tagline is string && data.brand.tagline.size() <= 200 &&
+        data.brand.location is string && data.brand.location.size() <= 200 &&
+        data.brand.fullAddress is string && data.brand.fullAddress.size() <= 300 &&
+        data.brand.phone is string && data.brand.phone.size() <= 30 &&
+        data.colors is map &&
+        data.colors.keys().hasAll([
+          'primaryBlack',
+          'darkSurface',
+          'goldAccent',
+          'goldHover',
+          'pageBg',
+          'cardBg',
+          'headingColor',
+          'bodyTextColor',
+          'darkTextColor'
+        ]) &&
+        isValidHex(data.colors.primaryBlack) &&
+        isValidHex(data.colors.darkSurface) &&
+        isValidHex(data.colors.goldAccent) &&
+        isValidHex(data.colors.goldHover) &&
+        isValidHex(data.colors.pageBg) &&
+        isValidHex(data.colors.cardBg) &&
+        isValidHex(data.colors.headingColor) &&
+        isValidHex(data.colors.bodyTextColor) &&
+        isValidHex(data.colors.darkTextColor) &&
+        data.home is map &&
+        data.about is map &&
+        data.coursesPage is map &&
+        data.galleryPage is map &&
+        data.contactPage is map &&
+        data.trainers is list && data.trainers.size() <= 25 &&
+        (data.trainers.size() == 0 || data.trainers[0] is map) &&
+        data.courses is list && data.courses.size() <= 40 &&
+        (data.courses.size() == 0 || data.courses[0] is map) &&
+        data.gallery is list && data.gallery.size() <= 80 &&
+        (data.gallery.size() == 0 || data.gallery[0] is map) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidGymTimings(data) {
+      return data.keys().hasAll([
+          'weekdaysOpen',
+          'weekdaysClose',
+          'sundayOpen',
+          'sundayClose',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'weekdaysOpen',
+          'weekdaysClose',
+          'sundayOpen',
+          'sundayClose',
+          'updatedAt'
+        ]) &&
+        data.weekdaysOpen is string && data.weekdaysOpen.size() <= 40 &&
+        data.weekdaysClose is string && data.weekdaysClose.size() <= 40 &&
+        data.sundayOpen is string && data.sundayOpen.size() <= 40 &&
+        data.sundayClose is string && data.sundayClose.size() <= 40 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidEnquiry(data) {
+      return data.keys().hasAll([
+          'fullName',
+          'mobile',
+          'email',
+          'course',
+          'message',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'fullName',
+          'mobile',
+          'email',
+          'course',
+          'message',
+          'createdAt'
+        ]) &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.mobile is string && data.mobile.size() >= 10 && data.mobile.size() <= 15 &&
+        data.mobile.matches('^[6-9][0-9]{9}$') &&
+        data.email is string && data.email.size() <= 160 &&
+        data.course is string && data.course.size() >= 2 && data.course.size() <= 120 &&
+        data.message is string && data.message.size() <= 1000 &&
+        data.createdAt == request.time;
+    }
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    match /siteContent/{docId} {
+      allow get: if isValidId(docId) && docId == 'live';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(docId) && docId == 'live' && isValidSiteContent(incoming());
+      allow update: if isAdmin() && isValidId(docId) && docId == 'live' && isValidSiteContent(incoming()) && (
+        isAdmin() ||
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'brand',
+          'colors',
+          'home',
+          'about',
+          'coursesPage',
+          'galleryPage',
+          'contactPage',
+          'trainers',
+          'courses',
+          'gallery',
+          'updatedAt'
+        ])
+      );
+      allow delete: if isAdmin() && isValidId(docId) && docId == 'live';
+    }
+
+    match /gymTimings/{docId} {
+      allow get: if isValidId(docId) && docId == 'hours';
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(docId) && docId == 'hours' && isValidGymTimings(incoming());
+      allow update: if isAdmin() && isValidId(docId) && docId == 'hours' && isValidGymTimings(incoming()) && (
+        isAdmin() ||
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'weekdaysOpen',
+          'weekdaysClose',
+          'sundayOpen',
+          'sundayClose',
+          'updatedAt'
+        ])
+      );
+      allow delete: if isAdmin() && isValidId(docId) && docId == 'hours';
+    }
+
+    match /enquiries/{enquiryId} {
+      allow get: if isAdmin() && isValidId(enquiryId);
+      allow list: if isAdmin();
+      allow create: if isValidId(enquiryId) && isValidEnquiry(incoming());
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+  }
+}

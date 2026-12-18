@@ -1,0 +1,6 @@
+{
+  "name": "Fitness Club Dhanbad",
+  "description": "Fitness Club in City Centre, Dhanbad — Strength, Conditioning, Personal Training & Transformation Programs led by Shantosh Sir and Harsh Sir.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

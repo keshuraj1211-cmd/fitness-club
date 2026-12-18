@@ -1,0 +1,159 @@
+{
+  "entities": {
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Live dynamic CMS configuration for Fitness Club including brand details, theme colors, page copy, trainers, courses, and gallery items.",
+      "type": "object",
+      "properties": {
+        "brand": {
+          "type": "object",
+          "description": "Gym brand identity, contact details, logo URL, and social links."
+        },
+        "colors": {
+          "type": "object",
+          "description": "Nine hex color tokens controlling the live website theme."
+        },
+        "home": {
+          "type": "object",
+          "description": "Home page copy, media URLs, highlights, and video tour chapters."
+        },
+        "about": {
+          "type": "object",
+          "description": "About Us page copy, mission, vision, and media URLs."
+        },
+        "coursesPage": {
+          "type": "object",
+          "description": "Courses page banner and section copy."
+        },
+        "galleryPage": {
+          "type": "object",
+          "description": "Gallery page banner and CTA copy."
+        },
+        "contactPage": {
+          "type": "object",
+          "description": "Contact Us page banner, map query, and form copy."
+        },
+        "trainers": {
+          "type": "array",
+          "description": "List of gym trainers with name, position, bio, specialty, and photo URL."
+        },
+        "courses": {
+          "type": "array",
+          "description": "List of fitness courses and membership programs."
+        },
+        "gallery": {
+          "type": "array",
+          "description": "List of gallery photos and videos."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the site configuration was last published."
+        }
+      },
+      "required": [
+        "brand",
+        "colors",
+        "home",
+        "about",
+        "coursesPage",
+        "galleryPage",
+        "contactPage",
+        "trainers",
+        "courses",
+        "gallery",
+        "updatedAt"
+      ]
+    },
+    "GymTimings": {
+      "title": "GymTimings",
+      "description": "Gym opening and closing hours for weekdays and Sunday.",
+      "type": "object",
+      "properties": {
+        "weekdaysOpen": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "weekdaysClose": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "sundayOpen": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "sundayClose": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "weekdaysOpen",
+        "weekdaysClose",
+        "sundayOpen",
+        "sundayClose",
+        "updatedAt"
+      ]
+    },
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "Membership enquiry submitted by a visitor from Contact Us or Join Now modal.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "mobile": {
+          "type": "string",
+          "pattern": "^[6-9]\\d{9}$",
+          "maxLength": 15
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "course": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "fullName",
+        "mobile",
+        "email",
+        "course",
+        "message",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/siteContent/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Stores the live CMS configuration document at /siteContent/live."
+    },
+    "/gymTimings/{docId}": {
+      "schema": { "$ref": "#/entities/GymTimings" },
+      "description": "Stores gym opening hours at /gymTimings/hours."
+    },
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "Stores customer membership enquiries (PII protected; admin read/delete only)."
+    }
+  }
+}
