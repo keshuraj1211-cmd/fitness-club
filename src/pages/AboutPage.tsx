@@ -78,9 +78,9 @@ export const AboutPage: React.FC<AboutPageProps> = ({ onOpenEnroll }) => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                {about.welcomeHighlights.map((item) => (
+                {about.welcomeHighlights.map((item, idx) => (
                   <div
-                    key={item}
+                    key={`${idx}-${item}`}
                     className="flex items-center gap-3 p-3.5 rounded-lg bg-[var(--fc-canvas)] border border-neutral-200"
                   >
                     <span className="w-6 h-6 rounded-md bg-[var(--fc-primary)] text-[var(--fc-gold)] flex items-center justify-center shrink-0">

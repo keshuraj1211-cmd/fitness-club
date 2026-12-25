@@ -21,7 +21,8 @@ export const VideoTourModal: React.FC<VideoTourModalProps> = ({
   if (!isOpen) return null;
 
   const chapters = config.home.tourChapters;
-  const activeChapter = chapters[activeIndex] || chapters[0];
+  const safeIndex = activeIndex < chapters.length ? activeIndex : 0;
+  const activeChapter = chapters[safeIndex] || chapters[0];
   const chapterVideo = safeMediaUrl(activeChapter?.videoUrl || config.home.heroVideoUrl);
 
   return (

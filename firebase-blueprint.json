@@ -140,6 +140,51 @@
         "message",
         "createdAt"
       ]
+    },
+    "MediaAsset": {
+      "title": "MediaAsset",
+      "description": "Permanent cloud-stored uploaded image or video metadata so uploaded media renders across all browsers and restarts.",
+      "type": "object",
+      "properties": {
+        "mimeType": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["image", "video"]
+        },
+        "dataUrl": {
+          "type": "string",
+          "maxLength": 950000
+        },
+        "chunkCount": {
+          "type": "number"
+        },
+        "sizeBytes": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["mimeType", "kind", "chunkCount", "sizeBytes", "createdAt"]
+    },
+    "MediaChunk": {
+      "title": "MediaChunk",
+      "description": "Chunked base64 segment for small uploaded videos stored under /mediaAssets/{mediaId}/chunks/{chunkId}.",
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "number"
+        },
+        "data": {
+          "type": "string",
+          "maxLength": 900000
+        }
+      },
+      "required": ["index", "data"]
     }
   },
   "firestore": {
@@ -154,6 +199,14 @@
     "/enquiries/{enquiryId}": {
       "schema": { "$ref": "#/entities/Enquiry" },
       "description": "Stores customer membership enquiries (PII protected; admin read/delete only)."
+    },
+    "/mediaAssets/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaAsset" },
+      "description": "Stores uploaded images and video metadata (public read, admin write/delete only)."
+    },
+    "/mediaAssets/{mediaId}/chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/MediaChunk" },
+      "description": "Stores ordered base64 chunks for uploaded small videos (public read, admin write/delete only)."
     }
   }
 }

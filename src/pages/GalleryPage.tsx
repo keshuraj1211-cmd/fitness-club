@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Expand, Play, X } from 'lucide-react';
 import { safeMediaUrl, useSiteConfig } from '../context/SiteConfigContext';
-import { SmartMediaVideo, getEmbedVideoUrl } from '../components/SmartMediaVideo';
+import { ImageWithFallback } from '../components/ImageWithFallback';
+import {
+  SmartMediaVideo,
+  getEmbedVideoUrl,
+  getVideoThumbnailFallback,
+} from '../components/SmartMediaVideo';
 
 interface GalleryPageProps {
   onOpenEnroll: () => void;
@@ -60,15 +65,18 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ onOpenEnroll }) => {
   };
 
   useEffect(() => {
-    if (lightboxIndex === null) return;
+    if (lightboxIndex === null || filteredPhotos.length === 0) return;
+    const total = filteredPhotos.length;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLightboxIndex(null);
-      if (e.key === 'ArrowLeft') handlePrev();
-      if (e.key === 'ArrowRight') handleNext();
+      if (e.key === 'ArrowLeft')
+        setLightboxIndex((prev) => (prev === null ? null : (prev - 1 + total) % total));
+      if (e.key === 'ArrowRight')
+        setLightboxIndex((prev) => (prev === null ? null : (prev + 1) % total));
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  });
+  }, [lightboxIndex, filteredPhotos.length]);
 
   const activePhoto =
     lightboxIndex !== null ? filteredPhotos[lightboxIndex] : null;
@@ -78,11 +86,11 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ onOpenEnroll }) => {
       {/* 1. GALLERY HERO BANNER */}
       <section className="relative bg-[var(--fc-primary)] text-[var(--fc-on-dark)] border-b border-[var(--fc-gold)]/40 overflow-hidden">
         <div className="absolute inset-0">
-          <img
+          <ImageWithFallback
             src={safeMediaUrl(galleryPage.heroImage)}
             alt={galleryPage.heroHeading}
-            referrerPolicy="no-referrer"
             className="w-full h-full object-cover opacity-35"
+            fallbackTitle={brand.name}
           />
           <div
             aria-hidden="true"
@@ -162,20 +170,26 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ onOpenEnroll }) => {
                     {item.mediaType === 'video' &&
                     safeMediaUrl(item.videoUrl) &&
                     !getEmbedVideoUrl(item.videoUrl) ? (
-                      <video
-                        src={safeMediaUrl(item.videoUrl)}
-                        poster={safeMediaUrl(item.image)}
+                      <SmartMediaVideo
+                        url={item.videoUrl}
+                        poster={item.image}
+                        title={item.title}
+                        controls={false}
                         muted
-                        playsInline
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover pointer-events-none"
                       />
                     ) : (
-                      <img
-                        src={safeMediaUrl(item.image)}
+                      <ImageWithFallback
+                        src={
+                          safeMediaUrl(item.image) ||
+                          (item.mediaType === 'video'
+                            ? getVideoThumbnailFallback(item.videoUrl)
+                            : '')
+                        }
                         alt={item.title}
                         loading="lazy"
-                        referrerPolicy="no-referrer"
                         className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        fallbackTitle={item.title}
                       />
                     )}
 
@@ -286,11 +300,11 @@ export const GalleryPage: React.FC<GalleryPageProps> = ({ onOpenEnroll }) => {
                   className="w-full h-full max-h-[72vh] border-0"
                 />
               ) : (
-                <img
+                <ImageWithFallback
                   src={safeMediaUrl(activePhoto.image)}
                   alt={activePhoto.title}
-                  referrerPolicy="no-referrer"
                   className="w-full h-full max-h-[72vh] object-contain"
+                  fallbackTitle={activePhoto.title}
                 />
               )}
             </div>

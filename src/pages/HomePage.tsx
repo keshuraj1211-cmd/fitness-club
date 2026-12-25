@@ -16,7 +16,11 @@ import {
 import { PageRoute } from '../data/gymData';
 import { safeMediaUrl, useSiteConfig } from '../context/SiteConfigContext';
 import { ImageWithFallback } from '../components/ImageWithFallback';
-import { SmartMediaVideo, getEmbedVideoUrl } from '../components/SmartMediaVideo';
+import {
+  SmartMediaVideo,
+  getEmbedVideoUrl,
+  getVideoThumbnailFallback,
+} from '../components/SmartMediaVideo';
 
 interface HomePageProps {
   onNavigate: (page: PageRoute) => void;
@@ -382,16 +386,22 @@ export const HomePage: React.FC<HomePageProps> = ({
                   {item.mediaType === 'video' &&
                   safeMediaUrl(item.videoUrl) &&
                   !getEmbedVideoUrl(item.videoUrl) ? (
-                    <video
-                      src={safeMediaUrl(item.videoUrl)}
-                      poster={safeMediaUrl(item.image)}
+                    <SmartMediaVideo
+                      url={item.videoUrl}
+                      poster={item.image}
+                      title={item.title}
+                      controls={false}
                       muted
-                      playsInline
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover pointer-events-none"
                     />
                   ) : (
                     <ImageWithFallback
-                      src={safeMediaUrl(item.image)}
+                      src={
+                        safeMediaUrl(item.image) ||
+                        (item.mediaType === 'video'
+                          ? getVideoThumbnailFallback(item.videoUrl)
+                          : '')
+                      }
                       alt={item.title}
                       className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
                       fallbackTitle={item.title}

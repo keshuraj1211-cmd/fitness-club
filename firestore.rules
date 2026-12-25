@@ -151,6 +151,25 @@ service cloud.firestore {
         data.createdAt == request.time;
     }
 
+    function isValidMediaAsset(data) {
+      return data.keys().hasAll(['mimeType', 'kind', 'chunkCount', 'sizeBytes', 'createdAt']) &&
+        data.keys().hasOnly(['mimeType', 'kind', 'dataUrl', 'chunkCount', 'sizeBytes', 'createdAt']) &&
+        data.mimeType is string && data.mimeType.size() >= 5 && data.mimeType.size() <= 64 &&
+        data.mimeType.matches('^(image|video)/[a-zA-Z0-9.+\\-]+$') &&
+        (data.kind == 'image' || data.kind == 'video') &&
+        data.chunkCount is number && data.chunkCount >= 0 && data.chunkCount <= 12 &&
+        data.sizeBytes is number && data.sizeBytes >= 1 && data.sizeBytes <= 6000000 &&
+        (!('dataUrl' in data) || (data.dataUrl is string && data.dataUrl.size() <= 950000)) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidMediaChunk(data) {
+      return data.keys().hasAll(['index', 'data']) &&
+        data.keys().hasOnly(['index', 'data']) &&
+        data.index is number && data.index >= 0 && data.index < 12 &&
+        data.data is string && data.data.size() >= 1 && data.data.size() <= 900000;
+    }
+
     match /admins/{uid} {
       allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
       allow list, create, update, delete: if false;
@@ -202,6 +221,28 @@ service cloud.firestore {
       allow create: if isValidId(enquiryId) && isValidEnquiry(incoming());
       allow update: if false;
       allow delete: if isAdmin() && isValidId(enquiryId);
+    }
+
+    match /mediaAssets/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(mediaId) && isValidMediaAsset(incoming());
+      allow update: if isAdmin() && isValidId(mediaId) && isValidMediaAsset(incoming()) && (
+        incoming().diff(existing()).affectedKeys().hasOnly(['mimeType', 'kind', 'dataUrl', 'chunkCount', 'sizeBytes', 'createdAt'])
+      );
+      allow delete: if isAdmin() && isValidId(mediaId);
+
+      match /chunks/{chunkId} {
+        allow get: if isValidId(mediaId) && isValidId(chunkId) &&
+          exists(/databases/$(database)/documents/mediaAssets/$(mediaId));
+        allow list: if false;
+        allow create: if isAdmin() && isValidId(mediaId) && isValidId(chunkId) &&
+          exists(/databases/$(database)/documents/mediaAssets/$(mediaId)) &&
+          isValidMediaChunk(incoming());
+        allow update: if false;
+        allow delete: if isAdmin() && isValidId(mediaId) && isValidId(chunkId) &&
+          exists(/databases/$(database)/documents/mediaAssets/$(mediaId));
+      }
     }
 
     match /test/connection {

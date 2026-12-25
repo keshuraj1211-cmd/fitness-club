@@ -3,6 +3,11 @@ import { User, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/aut
 import { doc, onSnapshot, serverTimestamp, setDoc, deleteDoc } from 'firebase/firestore';
 import { DEFAULT_SITE_CONFIG, SiteColors, SiteConfig } from '../data/defaultSiteConfig';
 import { OperationType, auth, db, googleProvider, handleFirestoreError } from '../lib/firebase';
+import {
+  isCloudMediaUrl,
+  uploadImageToCloud,
+  uploadVideoToCloud,
+} from '../lib/mediaStorage';
 
 export interface GymTimingsState {
   weekdaysOpen: string;
@@ -38,7 +43,13 @@ interface SiteConfigContextValue {
   saveTimings: (
     nextTimings: GymTimingsState
   ) => Promise<{ ok: boolean; savedToCloud?: boolean; error?: string }>;
-  uploadMedia: (file: File) => Promise<{ ok: boolean; url?: string; error?: string }>;
+  uploadMedia: (file: File) => Promise<{
+    ok: boolean;
+    url?: string;
+    savedToCloud?: boolean;
+    notice?: string;
+    error?: string;
+  }>;
 }
 
 const DEFAULT_TIMINGS: GymTimingsState = {
@@ -96,6 +107,9 @@ function mergeConfig(base: SiteConfig, override: Partial<SiteConfig> | null): Si
 export function safeMediaUrl(url: string): string {
   const trimmed = (url || '').trim();
   if (!trimmed) return '';
+  if (isCloudMediaUrl(trimmed)) {
+    return trimmed;
+  }
   if (
     trimmed.startsWith('/assets/') ||
     trimmed.startsWith('/src/assets/') ||
@@ -495,13 +509,69 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({
   );
 
   const uploadMedia = useCallback(
-    async (file: File): Promise<{ ok: boolean; url?: string; error?: string }> => {
-      if (!adminToken) {
+    async (
+      file: File
+    ): Promise<{
+      ok: boolean;
+      url?: string;
+      savedToCloud?: boolean;
+      notice?: string;
+      error?: string;
+    }> => {
+      if (!adminToken && !auth.currentUser) {
         return { ok: false, error: 'Please sign in as admin first.' };
       }
       if (file.size > 35 * 1024 * 1024) {
         return { ok: false, error: 'File must be under 35 MB.' };
       }
+
+      const fileExt = (file.name.split('.').pop() || '').toLowerCase();
+      const isImage =
+        file.type.startsWith('image/') ||
+        ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'].includes(fileExt);
+      const isVideo =
+        file.type.startsWith('video/') ||
+        ['mp4', 'webm', 'mov', 'm4v'].includes(fileExt);
+
+      // 1. Permanent Cloud Upload for Images & Videos <= 5 MB when Cloud Sync is connected
+      if (auth.currentUser) {
+        if (isImage) {
+          try {
+            const cloudUrl = await uploadImageToCloud(file);
+            return {
+              ok: true,
+              url: cloudUrl,
+              savedToCloud: true,
+              notice: 'Photo permanently saved to cloud — visible on all browsers & phones!',
+            };
+          } catch (cloudErr) {
+            console.warn('Cloud image upload fallback to server:', cloudErr);
+          }
+        } else if (isVideo && file.size <= 5_000_000) {
+          try {
+            const cloudUrl = await uploadVideoToCloud(file);
+            return {
+              ok: true,
+              url: cloudUrl,
+              savedToCloud: true,
+              notice: 'Video permanently saved to cloud — plays on all browsers & phones!',
+            };
+          } catch (cloudErr) {
+            console.warn('Cloud video upload fallback to server:', cloudErr);
+          }
+        }
+      }
+
+      // 2. Fallback / Large Video Server Binary Upload (up to 35 MB)
+      if (!adminToken) {
+        return {
+          ok: false,
+          error: isVideo
+            ? 'Video is larger than 5 MB for direct cloud storage. Paste a YouTube/Vimeo/MP4 link or compress under 5 MB.'
+            : 'Please connect Google Cloud Sync or sign in again to upload.',
+        };
+      }
+
       try {
         const res = await fetch('/api/admin/upload', {
           method: 'POST',
@@ -509,6 +579,7 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({
             Authorization: `Bearer ${adminToken}`,
             'Content-Type': 'application/octet-stream',
             'X-Mime-Type': file.type || 'application/octet-stream',
+            'X-File-Ext': fileExt,
           },
           body: file,
         });
@@ -520,7 +591,12 @@ export const SiteConfigProvider: React.FC<{ children: React.ReactNode }> = ({
         if (!res.ok || !payload?.ok || !payload.url) {
           return { ok: false, error: payload?.error || 'Upload failed.' };
         }
-        return { ok: true, url: payload.url };
+        const notice = isVideo && file.size > 5_000_000
+          ? 'Video uploaded to live server (over 5 MB). For permanent playback across all restarts & Shared URL, use a YouTube/Vimeo/MP4 link or clip under 5 MB.'
+          : auth.currentUser
+            ? 'Media uploaded and saved to live website.'
+            : 'Media uploaded to current server. Connect Google Cloud Sync to save permanently on all browsers.';
+        return { ok: true, url: payload.url, savedToCloud: false, notice };
       } catch {
         return { ok: false, error: 'Network error during upload.' };
       }

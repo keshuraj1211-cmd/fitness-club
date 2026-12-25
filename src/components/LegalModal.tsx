@@ -1,6 +1,6 @@
 import React from 'react';
 import { X } from 'lucide-react';
-import { GYM_INFO } from '../data/gymData';
+import { useSiteConfig } from '../context/SiteConfigContext';
 
 interface LegalModalProps {
   type: 'privacy' | 'terms' | null;
@@ -8,9 +8,11 @@ interface LegalModalProps {
 }
 
 export const LegalModal: React.FC<LegalModalProps> = ({ type, onClose }) => {
+  const { config } = useSiteConfig();
   if (!type) return null;
 
   const isPrivacy = type === 'privacy';
+  const trainerNames = config.trainers.map((t) => t.name).join(' and ') || 'our trainers';
 
   return (
     <div
@@ -20,7 +22,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ type, onClose }) => {
       aria-labelledby="legal-modal-title"
     >
       <div className="w-full max-w-xl bg-white rounded-xl border border-neutral-200 shadow-2xl overflow-hidden">
-        <div className="px-6 py-4 bg-[#111111] text-white flex items-center justify-between border-b-2 border-[#C89F3D]">
+        <div className="px-6 py-4 bg-[#111111] text-white flex items-center justify-between border-b-2 border-[#D4AF37]">
           <h2 id="legal-modal-title" className="font-display text-2xl font-bold uppercase tracking-wide">
             {isPrivacy ? 'Privacy Policy' : 'Terms & Membership Policy'}
           </h2>
@@ -38,19 +40,19 @@ export const LegalModal: React.FC<LegalModalProps> = ({ type, onClose }) => {
           {isPrivacy ? (
             <>
               <p>
-                <strong>{GYM_INFO.name}</strong> ({GYM_INFO.fullAddress}) collects your name, mobile number, email address, and selected training goals solely to schedule gym trials, coordinate coaching with Shantosh Sir or Harsh Sir, and respond to membership inquiries.
+                <strong>{config.brand.name}</strong> ({config.brand.fullAddress}) collects your name, mobile number, email address, and selected training goals solely to schedule gym trials, coordinate coaching with {trainerNames}, and respond to membership inquiries.
               </p>
               <p>
-                We never sell, rent, or distribute member contact details to third-party advertisers. Inquiry records are used strictly by our City Centre, Dhanbad front desk.
+                We never sell, rent, or distribute member contact details to third-party advertisers. Inquiry records are used strictly by our {config.brand.location} front desk.
               </p>
               <p>
-                For any data update or removal request, call <span className="font-mono tabular-nums font-semibold">{GYM_INFO.phone}</span> or email {GYM_INFO.email}.
+                For any data update or removal request, call <span className="font-mono tabular-nums font-semibold">{config.brand.phone}</span> or email {config.brand.email}.
               </p>
             </>
           ) : (
             <>
               <p>
-                <strong>1. Gym Conduct &amp; Safety:</strong> Members are expected to wipe down benches, re-rack weight plates after use, and follow form instructions from Shantosh Sir and Harsh Sir.
+                <strong>1. Gym Conduct &amp; Safety:</strong> Members are expected to wipe down benches, re-rack weight plates after use, and follow form instructions from {trainerNames}.
               </p>
               <p>
                 <strong>2. Membership &amp; Fee Policy:</strong> Monthly and quarterly program fees are non-transferable. Personal training slots must be rescheduled at least 6 hours in advance.

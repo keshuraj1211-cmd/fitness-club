@@ -42,6 +42,7 @@ import {
   useSiteConfig,
 } from '../context/SiteConfigContext';
 import { db } from '../lib/firebase';
+import { ImageWithFallback } from './ImageWithFallback';
 import { SmartMediaVideo } from './SmartMediaVideo';
 
 interface AdminPanelProps {
@@ -556,7 +557,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitToSite }) => {
       updateDraft((prev) => applyUrlToDraft(prev, uploadedUrl), true);
       setSaveNotice({
         type: 'ok',
-        text: 'Media uploaded and automatically saved to live website!',
+        text: res.notice || 'Media uploaded and automatically saved to live website!',
       });
     } else {
       setSaveNotice({ type: 'err', text: res.error || 'Upload failed.' });
@@ -1285,9 +1286,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitToSite }) => {
                 />
 
                 <MediaPicker
-                  label="Hero Video (Upload MP4/WebM or Paste YouTube / MP4 Link)"
+                  label="Hero Video (Upload MP4/WebM/MOV or Paste YouTube / MP4 Link)"
                   value={draft.home.heroVideoUrl}
-                  accept="video/mp4,video/webm"
+                  accept="video/*,.mp4,.webm,.mov,.m4v"
                   isVideo
                   uploading={uploadingField === 'home-hero-vid'}
                   onChange={(v) =>
@@ -1577,41 +1578,57 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitToSite }) => {
                         label="Chapter Cover Photo"
                         value={ch.image}
                         accept="image/*"
-                        uploading={uploadingField === `tour-img-${idx}`}
+                        uploading={uploadingField === `tour-img-${ch.id}`}
                         onChange={(v) =>
-                          updateDraft((p) => {
-                            const next = [...p.home.tourChapters];
-                            next[idx] = { ...next[idx], image: v };
-                            return { ...p, home: { ...p.home, tourChapters: next } };
-                          })
+                          updateDraft((p) => ({
+                            ...p,
+                            home: {
+                              ...p.home,
+                              tourChapters: p.home.tourChapters.map((c) =>
+                                c.id === ch.id ? { ...c, image: v } : c
+                              ),
+                            },
+                          }))
                         }
                         onUpload={(f) =>
-                          handleFileUpload(f, `tour-img-${idx}`, (p, url) => {
-                            const next = [...p.home.tourChapters];
-                            next[idx] = { ...next[idx], image: url };
-                            return { ...p, home: { ...p.home, tourChapters: next } };
-                          })
+                          handleFileUpload(f, `tour-img-${ch.id}`, (p, url) => ({
+                            ...p,
+                            home: {
+                              ...p.home,
+                              tourChapters: p.home.tourChapters.map((c) =>
+                                c.id === ch.id ? { ...c, image: url } : c
+                              ),
+                            },
+                          }))
                         }
                       />
                       <MediaPicker
-                        label="Chapter Video (MP4/WebM Upload or YouTube/MP4 URL)"
+                        label="Chapter Video (MP4/WebM/MOV Upload or YouTube/MP4 URL)"
                         value={ch.videoUrl}
-                        accept="video/mp4,video/webm"
+                        accept="video/*,.mp4,.webm,.mov,.m4v"
                         isVideo
-                        uploading={uploadingField === `tour-vid-${idx}`}
+                        uploading={uploadingField === `tour-vid-${ch.id}`}
                         onChange={(v) =>
-                          updateDraft((p) => {
-                            const next = [...p.home.tourChapters];
-                            next[idx] = { ...next[idx], videoUrl: v };
-                            return { ...p, home: { ...p.home, tourChapters: next } };
-                          })
+                          updateDraft((p) => ({
+                            ...p,
+                            home: {
+                              ...p.home,
+                              tourChapters: p.home.tourChapters.map((c) =>
+                                c.id === ch.id ? { ...c, videoUrl: v } : c
+                              ),
+                            },
+                          }))
                         }
                         onUpload={(f) =>
-                          handleFileUpload(f, `tour-vid-${idx}`, (p, url) => {
-                            const next = [...p.home.tourChapters];
-                            next[idx] = { ...next[idx], videoUrl: url };
-                            return { ...p, home: { ...p.home, tourChapters: next } };
-                          })
+                          handleFileUpload(f, `tour-vid-${ch.id}`, (p, url) => ({
+                            ...p,
+                            home: {
+                              ...p.home,
+                              tourChapters: p.home.tourChapters.map((c) =>
+                                c.id === ch.id ? { ...c, videoUrl: url } : c
+                              ),
+                            },
+                          }))
                         }
                       />
                     </div>
@@ -2104,11 +2121,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitToSite }) => {
                           })
                         }
                         onUpload={(f) =>
-                          handleFileUpload(f, `course-${course.id}`, (p, url) => {
-                            const next = [...p.courses];
-                            next[idx] = { ...next[idx], image: url };
-                            return { ...p, courses: next };
-                          })
+                          handleFileUpload(f, `course-${course.id}`, (p, url) => ({
+                            ...p,
+                            courses: p.courses.map((c) =>
+                              c.id === course.id ? { ...c, image: url } : c
+                            ),
+                          }))
                         }
                       />
                     </div>
@@ -2244,11 +2262,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitToSite }) => {
                         })
                       }
                       onUpload={(f) =>
-                        handleFileUpload(f, `trainer-${trainer.id}`, (p, url) => {
-                          const next = [...p.trainers];
-                          next[idx] = { ...next[idx], image: url };
-                          return { ...p, trainers: next };
-                        })
+                        handleFileUpload(f, `trainer-${trainer.id}`, (p, url) => ({
+                          ...p,
+                          trainers: p.trainers.map((t) =>
+                            t.id === trainer.id ? { ...t, image: url } : t
+                          ),
+                        }))
                       }
                     />
                   </div>
@@ -2351,34 +2370,64 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitToSite }) => {
                   <h3 className="font-display text-xl font-bold">
                     Gallery Photos &amp; Videos ({draft.gallery.length})
                   </h3>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateDraft(
-                        (p) => ({
-                          ...p,
-                          gallery: [
-                            {
-                              id: `gal-${Date.now()}`,
-                              title: 'New Gym Moment',
-                              category: 'Gym Interior',
-                              caption: 'Describe this gym photo or video...',
-                              mediaType: 'image',
-                              image: p.gallery[0]?.image || '',
-                              videoUrl: '',
-                              aspectClass: 'aspect-[4/3]',
-                            } as GalleryPhotoConfig,
-                            ...p.gallery,
-                          ],
-                        }),
-                        true
-                      )
-                    }
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#111111] bg-[#D4AF37] rounded-lg"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Add Photo / Video</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateDraft(
+                          (p) => ({
+                            ...p,
+                            gallery: [
+                              {
+                                id: `gal-${Date.now()}`,
+                                title: 'New Gym Photo',
+                                category: 'Gym Interior',
+                                caption: 'Describe this gym photo...',
+                                mediaType: 'image',
+                                image: p.gallery[0]?.image || '',
+                                videoUrl: '',
+                                aspectClass: 'aspect-[4/3]',
+                              } as GalleryPhotoConfig,
+                              ...p.gallery,
+                            ],
+                          }),
+                          true
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#111111] bg-[#D4AF37] hover:bg-[#EAD17A] rounded-lg"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Add Photo</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateDraft(
+                          (p) => ({
+                            ...p,
+                            gallery: [
+                              {
+                                id: `gal-${Date.now()}`,
+                                title: 'New Gym Video',
+                                category: 'Workouts',
+                                caption: 'Describe this workout video...',
+                                mediaType: 'video',
+                                image: '',
+                                videoUrl: '',
+                                aspectClass: 'aspect-[16/10]',
+                              } as GalleryPhotoConfig,
+                              ...p.gallery,
+                            ],
+                          }),
+                          true
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#D4AF37] bg-[#111111] border border-[#D4AF37] hover:bg-neutral-900 rounded-lg"
+                    >
+                      <Video className="w-3.5 h-3.5" />
+                      <span>Add Video</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-4">
@@ -2500,34 +2549,37 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ onExitToSite }) => {
                           })
                         }
                         onUpload={(f) =>
-                          handleFileUpload(f, `gal-img-${item.id}`, (p, url) => {
-                            const next = [...p.gallery];
-                            next[idx] = { ...next[idx], image: url };
-                            return { ...p, gallery: next };
-                          })
+                          handleFileUpload(f, `gal-img-${item.id}`, (p, url) => ({
+                            ...p,
+                            gallery: p.gallery.map((g) =>
+                              g.id === item.id ? { ...g, image: url } : g
+                            ),
+                          }))
                         }
                       />
 
                       {item.mediaType === 'video' && (
                         <MediaPicker
-                          label="Gallery Video (Upload MP4/WebM or Paste YouTube / MP4 Link)"
+                          label="Gallery Video (Upload MP4/WebM/MOV or Paste YouTube / MP4 Link)"
                           value={item.videoUrl}
-                          accept="video/mp4,video/webm"
+                          accept="video/*,.mp4,.webm,.mov,.m4v"
                           isVideo
                           uploading={uploadingField === `gal-vid-${item.id}`}
                           onChange={(v) =>
-                            updateDraft((p) => {
-                              const next = [...p.gallery];
-                              next[idx] = { ...next[idx], videoUrl: v };
-                              return { ...p, gallery: next };
-                            })
+                            updateDraft((p) => ({
+                              ...p,
+                              gallery: p.gallery.map((g) =>
+                                g.id === item.id ? { ...g, mediaType: 'video', videoUrl: v } : g
+                              ),
+                            }))
                           }
                           onUpload={(f) =>
-                            handleFileUpload(f, `gal-vid-${item.id}`, (p, url) => {
-                              const next = [...p.gallery];
-                              next[idx] = { ...next[idx], videoUrl: url };
-                              return { ...p, gallery: next };
-                            })
+                            handleFileUpload(f, `gal-vid-${item.id}`, (p, url) => ({
+                              ...p,
+                              gallery: p.gallery.map((g) =>
+                                g.id === item.id ? { ...g, mediaType: 'video', videoUrl: url } : g
+                              ),
+                            }))
                           }
                         />
                       )}
@@ -2878,7 +2930,11 @@ const MediaPicker: React.FC<{
         }
         className="flex-1 px-3 py-2 text-xs font-mono border border-neutral-300 rounded-lg bg-white focus:outline-none focus:border-[#D4AF37]"
       />
-      <label className="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-[#111111] bg-[#D4AF37] hover:bg-[#EAD17A] rounded-lg cursor-pointer whitespace-nowrap shrink-0">
+      <label
+        className={`inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold text-[#111111] bg-[#D4AF37] hover:bg-[#EAD17A] rounded-lg whitespace-nowrap shrink-0 ${
+          uploading ? 'opacity-65 cursor-wait' : 'cursor-pointer'
+        }`}
+      >
         {uploading ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
         ) : isVideo ? (
@@ -2890,16 +2946,22 @@ const MediaPicker: React.FC<{
         <input
           type="file"
           accept={accept}
+          disabled={uploading}
           className="hidden"
-          onChange={(e) => onUpload(e.target.files?.[0])}
+          onChange={(e) => {
+            const picked = e.target.files?.[0];
+            e.target.value = '';
+            onUpload(picked);
+          }}
         />
       </label>
     </div>
     {safeMediaUrl(value) && !isVideo && (
-      <img
+      <ImageWithFallback
         src={safeMediaUrl(value)}
         alt={label}
         className="h-16 w-24 object-cover rounded border border-neutral-200 mt-1"
+        fallbackTitle="IMG"
       />
     )}
     {safeMediaUrl(value) && isVideo && (

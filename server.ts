@@ -44,8 +44,25 @@ const ALLOWED_MIME_EXTENSIONS: Record<string, string> = {
   'image/jpg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
+  'image/gif': 'gif',
+  'image/avif': 'avif',
   'video/mp4': 'mp4',
   'video/webm': 'webm',
+  'video/quicktime': 'mov',
+  'video/x-m4v': 'm4v',
+};
+
+const ALLOWED_EXT_FALLBACK: Record<string, string> = {
+  jpg: 'jpg',
+  jpeg: 'jpg',
+  png: 'png',
+  webp: 'webp',
+  gif: 'gif',
+  avif: 'avif',
+  mp4: 'mp4',
+  webm: 'webm',
+  mov: 'mov',
+  m4v: 'm4v',
 };
 
 interface EnquiryRecord {
@@ -299,6 +316,9 @@ async function sendOwnerPasscodeEmail(
 
 function isSafeUrlValue(val: string): boolean {
   if (!val) return true;
+  if (/^media:\/\/[a-zA-Z0-9_-]{4,80}$/.test(val.trim())) {
+    return true;
+  }
   if (
     val.startsWith('/assets/') ||
     val.startsWith('/src/assets/') ||
@@ -715,11 +735,18 @@ async function startServer(): Promise<void> {
           buffer = Buffer.from(cleanBase64, 'base64');
         }
 
-        const ext = ALLOWED_MIME_EXTENSIONS[mimeType];
+        const rawExtHeader = String(req.headers['x-file-ext'] || '')
+          .trim()
+          .toLowerCase()
+          .replace(/^\./, '');
+        const ext =
+          ALLOWED_MIME_EXTENSIONS[mimeType] ||
+          ALLOWED_EXT_FALLBACK[rawExtHeader];
         if (!ext) {
           res.status(400).json({
             ok: false,
-            error: 'Unsupported file format. Allowed: JPG, PNG, WEBP, MP4, WEBM.',
+            error:
+              'Unsupported file format. Allowed: JPG, PNG, WEBP, GIF, AVIF, MP4, WEBM, MOV, M4V.',
           });
           return;
         }

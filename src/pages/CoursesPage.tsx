@@ -41,7 +41,7 @@ const WHY_ICONS = {
   flame: Flame,
 };
 
-export const CoursesPage: React.FC<CoursesPageProps> = ({ onNavigate }) => {
+export const CoursesPage: React.FC<CoursesPageProps> = ({ onNavigate, onOpenEnroll }) => {
   const { config } = useSiteConfig();
   const { brand, coursesPage, courses, trainers } = config;
   const [selectedFilter, setSelectedFilter] =
@@ -62,11 +62,11 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({ onNavigate }) => {
       {/* 1. COURSES HERO BANNER */}
       <section className="relative bg-[var(--fc-primary)] text-[var(--fc-on-dark)] border-b border-[var(--fc-gold)]/40 overflow-hidden">
         <div className="absolute inset-0">
-          <img
+          <ImageWithFallback
             src={safeMediaUrl(coursesPage.heroImage)}
             alt={coursesPage.heroHeading}
-            referrerPolicy="no-referrer"
             className="w-full h-full object-cover opacity-35"
+            fallbackTitle={brand.name}
           />
           <div
             aria-hidden="true"
@@ -142,12 +142,12 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({ onNavigate }) => {
               >
                 <div>
                   <div className="aspect-[4/3] bg-[var(--fc-surface)] overflow-hidden">
-                    <img
+                    <ImageWithFallback
                       src={safeMediaUrl(course.image)}
                       alt={course.title}
                       loading="lazy"
-                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      fallbackTitle={course.title}
                     />
                   </div>
                   <div className="p-6 space-y-3">
@@ -170,7 +170,7 @@ export const CoursesPage: React.FC<CoursesPageProps> = ({ onNavigate }) => {
                 <div className="px-6 pb-6 pt-2">
                   <button
                     type="button"
-                    onClick={goToContact}
+                    onClick={() => (onOpenEnroll ? onOpenEnroll(course.title) : goToContact())}
                     className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 text-xs sm:text-sm font-bold text-[var(--fc-primary)] bg-[var(--fc-gold)] hover:bg-[var(--fc-primary)] hover:text-[var(--fc-gold)] rounded-lg transition-colors uppercase tracking-wide"
                   >
                     <span>JOIN NOW</span>

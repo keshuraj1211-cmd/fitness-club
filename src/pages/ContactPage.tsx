@@ -16,6 +16,7 @@ import {
   safeMediaUrl,
   useSiteConfig,
 } from '../context/SiteConfigContext';
+import { ImageWithFallback } from '../components/ImageWithFallback';
 import { submitPublicEnquiry } from '../lib/enquiries';
 
 interface ContactPageProps {
@@ -59,6 +60,12 @@ export const ContactPage: React.FC<ContactPageProps> = ({
   useEffect(() => {
     setTimings(liveTimings);
   }, [liveTimings]);
+
+  useEffect(() => {
+    if (courses.length > 0 && !courses.some((c) => c.title === course)) {
+      setCourse(courses[0].title);
+    }
+  }, [courses, course]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -159,11 +166,11 @@ export const ContactPage: React.FC<ContactPageProps> = ({
       {/* 1. CONTACT HERO BANNER */}
       <section className="relative bg-[var(--fc-primary)] text-[var(--fc-on-dark)] border-b border-[var(--fc-gold)]/40 overflow-hidden">
         <div className="absolute inset-0">
-          <img
+          <ImageWithFallback
             src={safeMediaUrl(contactPage.heroImage)}
             alt={contactPage.heroHeading}
-            referrerPolicy="no-referrer"
             className="w-full h-full object-cover opacity-35"
+            fallbackTitle={brand.name}
           />
           <div
             aria-hidden="true"
